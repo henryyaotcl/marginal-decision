@@ -1,0 +1,477 @@
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>边际的抉择｜管理经济学互动案例</title>
+<meta name="description" content="通过元气森林与妙可蓝多两个产能扩张案例，互动理解边际产量、边际成本、固定成本、技术变化与要素配置。">
+<meta name="theme-color" content="#f6f8fc">
+<meta property="og:title" content="边际的抉择｜管理经济学互动案例">
+<meta property="og:description" content="元气森林 vs 妙可蓝多：自己拖动参数，看看同样是扩产，为什么结果不同。">
+<meta property="og:type" content="website">
+<style>
+  :root{
+    --bg:#f6f8fc; --card:#fff; --text:#1b2437; --muted:#677189; --line:#dfe4ef;
+    --blue:#325dff; --blue2:#8ea6ff; --green:#2b9c6a; --green2:#8bd4b2;
+    --red:#d14b60; --red2:#f2a1ad; --orange:#c97d17; --purple:#775dd8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 16px 48px}
+  .hero{background:linear-gradient(135deg,#ffffff,#f4f7ff);border:1px solid var(--line);border-radius:20px;padding:22px}
+  h1{margin:0 0 8px;font-size:30px}
+  h2{margin:0 0 12px;font-size:24px}
+  h3{margin:0 0 10px;font-size:17px}
+  p{line-height:1.72;margin:7px 0}
+  .muted{color:var(--muted)}
+  .tabs{display:flex;gap:8px;overflow-x:auto;padding:16px 0}
+  .tab{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 14px;cursor:pointer}
+  .tab.active{border-color:var(--blue);background:#eef2ff;color:#2440a8;font-weight:700}
+  .panel{display:none}.panel.active{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+  .grid2{display:grid;grid-template-columns:1.08fr .92fr;gap:18px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .stat{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fbfcff}
+  .k{font-size:12px;color:var(--muted)} .v{font-size:22px;font-weight:800;margin-top:5px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:99px;margin-right:5px;vertical-align:-1px}
+  .pillrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .pill{border:1px solid var(--line);border-radius:999px;background:#fff;padding:8px 12px;cursor:pointer}
+  .pill.active{background:#eef6ff;border-color:#9db4ff;color:#2546b1;font-weight:700}
+  label{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}
+  input[type=range]{width:100%}
+  select{width:100%;padding:10px 11px;border-radius:10px;border:1px solid var(--line);background:#fff}
+  .callout{border-left:4px solid var(--blue);background:#f8faff;border-radius:10px;padding:10px 12px;line-height:1.72}
+  .teacher{border-left-color:var(--green);background:#f7fbf9}
+  .warn{border-left-color:var(--orange);background:#fffaf4}
+  .bad{border-left-color:var(--red);background:#fff7f8}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#f7f8fb;border:1px solid var(--line);padding:6px 9px;border-radius:10px;display:inline-block}
+  svg{width:100%;height:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  .qbox{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:#fff}
+  .answer{display:none;margin-top:8px;line-height:1.7;color:#38455c}
+  button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer}
+  .footer{font-size:12px;color:var(--muted);margin-top:16px}
+  @media(max-width:920px){.grid2,.grid3,.grid4{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>《边际的抉择》交互讲义</h1>
+    <p>基于案例《边际的抉择：产能决策的一正一反》，通过 <b>元气森林</b> 与 <b>妙可蓝多</b> 两个案例，理解管理经济学中的边际产量、边际成本、固定成本、技术变化与要素配置。</p>
+    <p class="muted">页面沿着“前因 → 决策 → 结果 → 正反对照 → 结论”的逻辑展开。可通过拖动参数，观察需求、供给、边际成本、固定成本与技术变化如何共同影响企业决策。</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-target="home">总览</button>
+    <button class="tab" data-target="yf">元气森林</button>
+    <button class="tab" data-target="mk">妙可蓝多</button>
+    <button class="tab" data-target="compare">正反对照</button>
+    <button class="tab" data-target="quiz">自测</button>
+  </div>
+
+  <section class="panel active" id="home">
+    <div class="card">
+      <h2>案例的核心问题</h2>
+      <div class="callout teacher">
+        重资产本身没有对错。关键在于：<b>新增投入是让成本曲线整体下移，还是只在旧曲线上加量；是发生在边际产值高企时，还是边际产值已经下降之后。</b>
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <div>
+          <h3>建议体验顺序</h3>
+          <ol>
+            <li>先进入 <b>元气森林</b>：观察“需求爆发 → 代工瓶颈 → 自建工厂 → 技术升级后成本曲线下移”。</li>
+            <li>再进入 <b>妙可蓝多</b>：观察“高增长 → 扩产 → 需求回落 + 竞争加剧 → 固定成本压力上升”。</li>
+            <li>最后进入 <b>正反对照</b>，用四个管理经济学问题比较两个案例。</li>
+          </ol>
+        </div>
+        <div>
+          <h3>使用提示</h3>
+          <div class="callout">
+            本页面中的曲线和参数用于教学演示。可尝试拖动滑块、切换不同阶段，观察同样是“扩产”，在不同需求、成本与技术条件下，企业结果为什么会不同。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="yf">
+    <div class="card">
+      <h2>元气森林｜从“代工蜜月期”到“全要素升级”</h2>
+      <div class="pillrow" id="yfStageBtns">
+        <button class="pill active" data-stage="boom">① 需求爆发</button>
+        <button class="pill" data-stage="oem">② 代工瓶颈</button>
+        <button class="pill" data-stage="factory">③ 自建工厂</button>
+      </div>
+
+      <div class="grid2" style="margin-top:16px">
+        <div>
+          <svg id="yfSdSvg" viewBox="0 0 650 410" aria-label="元气森林供求图"></svg>
+          <div class="legend">
+            <span><span class="dot" style="background:var(--blue)"></span>D₀ / S₀ 原状态</span>
+            <span><span class="dot" style="background:var(--blue2)"></span>D₁ 新需求</span>
+            <span><span class="dot" style="background:var(--green2)"></span>S₁ 新供给</span>
+          </div>
+        </div>
+        <div>
+          <div class="grid3">
+            <div class="stat"><div class="k">原均衡价格 P₀</div><div class="v" id="yfP0">60.0</div></div>
+            <div class="stat"><div class="k">新均衡价格 P₁</div><div class="v" id="yfP1">60.0</div></div>
+            <div class="stat"><div class="k">新均衡数量 Q₁</div><div class="v" id="yfQ1">40.0</div></div>
+          </div>
+          <label>需求变化（右移为正）</label>
+          <input id="yfDShift" type="range" min="-30" max="40" value="0" step="1"/>
+          <label>供给变化（右移为正）</label>
+          <input id="yfSShift" type="range" min="-30" max="40" value="0" step="1"/>
+          <div class="callout teacher" id="yfSdExplain" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <div class="grid2" style="margin-top:16px">
+        <div>
+          <svg id="yfCostSvg" viewBox="0 0 650 410" aria-label="元气森林成本曲线图"></svg>
+          <div class="legend">
+            <span><span class="dot" style="background:var(--red)"></span>代工/旧技术下 MC</span>
+            <span><span class="dot" style="background:var(--green)"></span>自建工厂/自动化后 MC</span>
+          </div>
+        </div>
+        <div>
+          <label>技术/自动化提升幅度</label>
+          <input id="yfTech" type="range" min="0" max="50" value="0" step="5"/>
+          <label>新品与新客户复杂度（越高，旧模式边际成本越陡）</label>
+          <input id="yfComplexity" type="range" min="0" max="50" value="20" step="5"/>
+          <div class="grid3">
+            <div class="stat"><div class="k">旧模式示意 MC@Q=50</div><div class="v" id="yfOldMC">59.0</div></div>
+            <div class="stat"><div class="k">新模式示意 MC@Q=50</div><div class="v" id="yfNewMC">59.0</div></div>
+            <div class="stat"><div class="k">含义</div><div class="v" id="yfMeaning" style="font-size:18px">未升级</div></div>
+          </div>
+          <div class="callout" id="yfCostExplain" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <div class="callout warn" style="margin-top:12px">
+        <b>案例解读：</b>代工模式下，既有产能与工艺可以视为短期固定要素；随着需求继续增长，新增产量对应的边际成本可能上升。自建工厂后，厂房、设备、无菌工艺与供应链同步升级，更接近于让整条边际成本曲线下移，而不是只沿原有曲线继续加量。
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="mk">
+    <div class="card">
+      <h2>妙可蓝多｜扩产当时有逻辑，但后来被固定成本反噬</h2>
+      <div class="pillrow" id="mkStageBtns">
+        <button class="pill active" data-stage="growth">① 高增长期</button>
+        <button class="pill" data-stage="expand">② 扩产决策</button>
+        <button class="pill" data-stage="slowdown">③ 需求回落</button>
+      </div>
+
+      <div class="grid2" style="margin-top:16px">
+        <div>
+          <svg id="mkDemandSvg" viewBox="0 0 650 410" aria-label="妙可蓝多需求变化图"></svg>
+          <div class="legend">
+            <span><span class="dot" style="background:var(--blue)"></span>D₀ 原需求</span>
+            <span><span class="dot" style="background:var(--blue2)"></span>D₁ 新需求</span>
+            <span><span class="dot" style="background:var(--green)"></span>S 供给/产能既定</span>
+          </div>
+        </div>
+        <div>
+          <label>需求热度变化（右移为正，左移为负）</label>
+          <input id="mkDShift" type="range" min="-35" max="35" value="15" step="1"/>
+          <label>价格战强度（越高，实际售价越低）</label>
+          <input id="mkPriceWar" type="range" min="0" max="40" value="5" step="1"/>
+          <div class="grid3">
+            <div class="stat"><div class="k">示意新价格</div><div class="v" id="mkPrice">75.0</div></div>
+            <div class="stat"><div class="k">示意新销量</div><div class="v" id="mkQty">55.0</div></div>
+            <div class="stat"><div class="k">市场状态</div><div class="v" id="mkState" style="font-size:18px">增长</div></div>
+          </div>
+          <div class="callout teacher" id="mkDemandExplain" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <div class="grid2" style="margin-top:16px">
+        <div>
+          <svg id="mkProfitSvg" viewBox="0 0 650 410" aria-label="妙可蓝多利润模拟图"></svg>
+          <div class="legend">
+            <span><span class="dot" style="background:var(--blue)"></span>收入 Revenue</span>
+            <span><span class="dot" style="background:var(--red)"></span>总成本 Total Cost</span>
+            <span><span class="dot" style="background:var(--green)"></span>利润 Profit</span>
+          </div>
+        </div>
+        <div>
+          <label>固定成本规模（扩产后更高）</label>
+          <input id="mkFixed" type="range" min="20" max="120" value="80" step="5"/>
+          <label>产量 / 销量 Q</label>
+          <input id="mkOutput" type="range" min="10" max="100" value="55" step="1"/>
+          <label>单位可变成本 VC</label>
+          <input id="mkVC" type="range" min="10" max="60" value="28" step="1"/>
+          <div class="grid4">
+            <div class="stat"><div class="k">收入</div><div class="v" id="mkRev">4125</div></div>
+            <div class="stat"><div class="k">总成本</div><div class="v" id="mkTC">1620</div></div>
+            <div class="stat"><div class="k">单位固定成本</div><div class="v" id="mkAFC">1.45</div></div>
+            <div class="stat"><div class="k">利润</div><div class="v" id="mkProfit">2505</div></div>
+          </div>
+          <div class="callout bad" id="mkProfitExplain" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <div class="callout warn" style="margin-top:12px">
+        <b>案例解读：</b>扩产决策应放回当时的市场环境看：高增长阶段，新增产能的边际产值可能高于其边际成本；但当需求回落后，厂房与设备已经成为短期固定要素，成本无法随销量同步下降，因此利润可能被更快压缩。规模扩大不等于效率提升，还要看需求、技术与要素组合是否同步变化。
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="compare">
+    <div class="card">
+      <h2>正反对照｜用四个管理经济学问题比较两个案例</h2>
+      <div class="grid2">
+        <div>
+          <table>
+            <thead><tr><th>判断问题</th><th>元气森林</th><th>妙可蓝多</th></tr></thead>
+            <tbody>
+              <tr><td>① 新增要素的边际产值高吗？</td><td>需求爆发、被断供卡住时，新增产能边际产值很高。</td><td>扩产后期需求增速放缓，新增产能边际产值下降。</td></tr>
+              <tr><td>② 有没有更优的要素组合？</td><td>有。自动化设备、无菌工艺、供应链协同，替代旧代工模式。</td><td>如果部分资金用于产品多元化/研发，可能优于继续堆奶酪棒产能。</td></tr>
+              <tr><td>③ 短期还是长期？有没有固定要素锁死？</td><td>从短期受限切到长期全要素调整。</td><td>厂房设备一旦落地，在需求转弱后变成短期固定要素。</td></tr>
+              <tr><td>④ 是沿旧曲线加量，还是曲线整体移动？</td><td>更接近曲线整体下移 / 生产函数改善。</td><td>更多是在旧曲线上继续加量。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <div class="callout teacher">
+            <b>课堂结论：</b>重资产并不天然好，也不天然坏。真正的分水岭，是扩产背后发生的是<b>技术与要素重组</b>，还是仅仅<b>数量堆叠</b>。
+          </div>
+          <div class="callout" style="margin-top:10px">
+            可以先不看结论，分别进入两个案例自行调节参数，再用左侧四个问题进行判断，最后回到对照表检验自己的理解。
+          </div>
+          <div class="callout warn" style="margin-top:10px">
+            <b>思考题：</b>如果企业同样投入一大笔资本，是否就会得到相同结果？<br/>关键不在“投入金额有多大”，而在于当时的边际条件、需求变化以及技术和要素组合是否真正改善。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="quiz">
+    <div class="card">
+      <h2>自测区｜完成案例后检验理解</h2>
+      <div class="qbox">
+        <b>Q1.</b> 如果元气森林只是继续增加代工订单，而不自建工厂，最可能发生什么？
+        <br><button class="showAns">看答案</button>
+        <div class="answer">最可能是继续沿旧生产模式增量：代工能力、工艺能力、供给响应速度仍然受限，新增一瓶产品的边际成本会越来越高。</div>
+      </div>
+      <div class="qbox">
+        <b>Q2.</b> 为什么元气森林自建工厂，不应简单理解为“规模大了所以便宜了”？
+        <br><button class="showAns">看答案</button>
+        <div class="answer">因为更核心的是技术、自动化、无菌工艺和供应链一起改变了生产条件。这更接近“成本曲线整体下移”，而不是单纯扩大数量。</div>
+      </div>
+      <div class="qbox">
+        <b>Q3.</b> 为什么妙可蓝多2021年的扩产不能简单地事后归因为“管理层太蠢”？
+        <br><button class="showAns">看答案</button>
+        <div class="answer">因为站在当时，高增长和较高毛利率意味着新增产能可能确实具有较高边际产值。问题更多在于后续需求与竞争环境变化，使原本合理的扩产暴露出固定成本风险。</div>
+      </div>
+      <div class="qbox">
+        <b>Q4.</b> 为什么营收只跌 16%，利润却可能跌掉一半以上？
+        <br><button class="showAns">看答案</button>
+        <div class="answer">因为固定成本无法随着销量同步下降。销量变少时，固定成本分摊到每单位产品上更高，再叠加价格战和促销，可使利润被“放大式”压缩。</div>
+      </div>
+      <div class="qbox">
+        <b>Q5.</b> 用一句管理经济学语言，总结两个案例最大的区别。
+        <br><button class="showAns">看答案</button>
+        <div class="answer">元气森林的新增投入更接近在高边际产值时进行的全要素升级，推动了曲线移动；妙可蓝多则更接近在边际产值下行时，对旧模式进行数量扩张，固定成本风险更高。</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">
+    案例数据与叙事基于《边际的抉择：产能决策的一正一反》。网页中的曲线和可调参数均为教学示意，用于理解“需求/供给、边际成本、固定成本、技术变化、短期/长期”等概念，不代表企业真实财务模型或精确预测。
+  </div>
+</div>
+
+<script>
+(() => {
+  const C = {blue:'#325dff', blue2:'#8ea6ff', green:'#2b9c6a', green2:'#8bd4b2', red:'#d14b60', orange:'#c97d17', muted:'#677189', text:'#1b2437', grid:'#e4e8f1'};
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.target).classList.add('active');
+  }));
+
+  // Helpers
+  function axes(w,h,p){return `<line x1="${p.l}" y1="${h-p.b}" x2="${w-p.r}" y2="${h-p.b}" stroke="${C.text}" stroke-width="2"/>
+    <line x1="${p.l}" y1="${h-p.b}" x2="${p.l}" y2="${p.t}" stroke="${C.text}" stroke-width="2"/>`;}
+  function grid(w,h,p,nx=5,ny=5){let s=''; for(let i=0;i<=ny;i++){const y=p.t+i*(h-p.t-p.b)/ny;s+=`<line x1="${p.l}" y1="${y}" x2="${w-p.r}" y2="${y}" stroke="${C.grid}"/>`;}
+    for(let i=0;i<=nx;i++){const x=p.l+i*(w-p.l-p.r)/nx;s+=`<line x1="${x}" y1="${p.t}" x2="${x}" y2="${h-p.b}" stroke="${C.grid}"/>`;} return s;}
+  function lineIntersection(m1,b1,m2,b2){const x=(b2-b1)/(m1-m2), y=m1*x+b1; return {x,y};}
+  function fmt(n){return Number(n).toFixed(1);}
+
+  // ===== 元气森林 =====
+  const yfStageBtns = document.querySelectorAll('#yfStageBtns .pill');
+  let yfStage='boom';
+  yfStageBtns.forEach(btn=>btn.addEventListener('click',()=>{
+    yfStageBtns.forEach(x=>x.classList.remove('active')); btn.classList.add('active');
+    yfStage=btn.dataset.stage;
+    if(yfStage==='boom'){yfDShift.value=22; yfSShift.value=0; yfTech.value=0; yfComplexity.value=20;}
+    if(yfStage==='oem'){yfDShift.value=18; yfSShift.value=-8; yfTech.value=0; yfComplexity.value=35;}
+    if(yfStage==='factory'){yfDShift.value=18; yfSShift.value=20; yfTech.value=30; yfComplexity.value=15;}
+    drawYF();
+  }));
+
+  const yfDShift = document.getElementById('yfDShift');
+  const yfSShift = document.getElementById('yfSShift');
+  const yfTech = document.getElementById('yfTech');
+  const yfComplexity = document.getElementById('yfComplexity');
+  ['input','change'].forEach(ev=>{
+    [yfDShift,yfSShift,yfTech,yfComplexity].forEach(el=>el.addEventListener(ev,drawYF));
+  });
+
+  function drawYF(){
+    const dShift=+yfDShift.value, sShift=+yfSShift.value;
+    const D0={m:-1,b:100}, S0={m:1,b:20}, D1={m:-1,b:100+dShift}, S1={m:1,b:20-sShift};
+    const e0=lineIntersection(D0.m,D0.b,S0.m,S0.b), e1=lineIntersection(D1.m,D1.b,S1.m,S1.b);
+    document.getElementById('yfP0').textContent=fmt(e0.y); document.getElementById('yfP1').textContent=fmt(e1.y); document.getElementById('yfQ1').textContent=fmt(e1.x);
+    const w=650,h=410,p={l:55,r:20,t:22,b:44}, pw=w-p.l-p.r, ph=h-p.t-p.b, maxQ=100, maxP=140;
+    const X=q=>p.l+q/maxQ*pw, Y=v=>p.t+ph-v/maxP*ph;
+    function line(m,b,color,dash){
+      const q2=Math.min(maxQ, b/(-m)); const d=`M ${X(0)} ${Y(b)} L ${X(q2)} ${Y(m*q2+b)}`; return `<path d="${d}" fill="none" stroke="${color}" stroke-width="3" ${dash?`stroke-dasharray="${dash}"`:''}/>`;
+    }
+    const svg = document.getElementById('yfSdSvg');
+    svg.innerHTML = grid(w,h,p)+axes(w,h,p)+
+      line(D0.m,D0.b,C.blue)+line(S0.m,S0.b,C.green)+line(D1.m,D1.b,C.blue2,'8 5')+line(S1.m,S1.b,C.green2,'8 5')+
+      `<circle cx="${X(e0.x)}" cy="${Y(e0.y)}" r="5" fill="${C.text}"/><text x="${X(e0.x)+8}" y="${Y(e0.y)-8}" font-size="13" fill="${C.text}">E₀</text>
+       <circle cx="${X(e1.x)}" cy="${Y(e1.y)}" r="5" fill="${C.red}"/><text x="${X(e1.x)+8}" y="${Y(e1.y)-8}" font-size="13" fill="${C.red}">E₁</text>
+       <text x="${w/2}" y="${h-8}" font-size="13" fill="${C.muted}" text-anchor="middle">数量 Q</text>
+       <text x="16" y="${h/2}" font-size="13" fill="${C.muted}" text-anchor="middle" transform="rotate(-90 16 ${h/2})">价格 P</text>`;
+    let txt="";
+    if(yfStage==='boom') txt="无糖气泡水走红后，最直观的变化可以理解为<b>需求曲线右移</b>：在每一个价格水平下，消费者都愿意购买更多。";
+    if(yfStage==='oem') txt="当需求继续走强，但代工产能、工艺与响应速度受限时，可以把它理解成：需求右移的同时，供给并没有同步增强，甚至在教学上可以用供给偏紧来近似。于是价格压力上升、断供风险加大。";
+    if(yfStage==='factory') txt="自建工厂后，元气森林不只是“多生产”，而是通过自动化与无菌工艺让<b>供给曲线右移</b>。这意味着：在每个价格水平下，企业都能提供更多产品。";
+    document.getElementById('yfSdExplain').innerHTML=txt;
+
+    // Cost curves
+    const tech=+yfTech.value, cpx=+yfComplexity.value;
+    const svg2=document.getElementById('yfCostSvg');
+    const X2=q=>p.l+q/maxQ*pw, Y2=v=>p.t+ph-v/110*ph;
+    function oldMC(q){ return 18 + (12+cpx/4) + 0.55*q + 0.0028*q*q; } // steeper
+    function newMC(q){ return Math.max(12, (18 + 0.32*q + 0.0019*q*q) - tech*0.45); } // shifted down
+    let ptsOld=[], ptsNew=[];
+    for(let q=0;q<=100;q+=1){ ptsOld.push(`${X2(q)},${Y2(oldMC(q))}`); ptsNew.push(`${X2(q)},${Y2(newMC(q))}`); }
+    svg2.innerHTML = grid(w,h,p)+axes(w,h,p)+
+      `<polyline points="${ptsOld.join(' ')}" fill="none" stroke="${C.red}" stroke-width="3"/>
+       <polyline points="${ptsNew.join(' ')}" fill="none" stroke="${C.green}" stroke-width="3" stroke-dasharray="${tech>0?'':'0'}"/>
+       <text x="${X2(60)}" y="${Y2(oldMC(60))-8}" fill="${C.red}" font-size="13">旧模式 MC</text>
+       <text x="${X2(55)}" y="${Y2(newMC(55))-10}" fill="${C.green}" font-size="13">升级后 MC</text>
+       <text x="${w/2}" y="${h-8}" font-size="13" fill="${C.muted}" text-anchor="middle">产量 Q</text>
+       <text x="16" y="${h/2}" font-size="13" fill="${C.muted}" text-anchor="middle" transform="rotate(-90 16 ${h/2})">边际成本 MC</text>`;
+    document.getElementById('yfOldMC').textContent=fmt(oldMC(50));
+    document.getElementById('yfNewMC').textContent=fmt(newMC(50));
+    const diff=oldMC(50)-newMC(50);
+    document.getElementById('yfMeaning').textContent=diff>5?'曲线下移':(diff>0?'略有改善':'未升级');
+    document.getElementById('yfCostExplain').innerHTML=
+      diff>0
+      ? `当前设置下，产量 Q=50 时，升级后的边际成本比旧模式低 <b>${fmt(diff)}</b>。这可以用来理解“全要素升级使边际成本曲线整体下移”：关键不只是产能数量增加，而是技术与要素组合发生了变化。`
+      : `当前设置下几乎没有体现技术升级，所以两条成本曲线差别不大。可以拉高“技术/自动化提升”，再看曲线怎么往下走。`;
+  }
+
+  // ===== 妙可蓝多 =====
+  const mkStageBtns = document.querySelectorAll('#mkStageBtns .pill');
+  let mkStage='growth';
+  mkStageBtns.forEach(btn=>btn.addEventListener('click',()=>{
+    mkStageBtns.forEach(x=>x.classList.remove('active')); btn.classList.add('active');
+    mkStage=btn.dataset.stage;
+    if(mkStage==='growth'){ mkDShift.value=18; mkPriceWar.value=3; mkFixed.value=45; mkOutput.value=60; mkVC.value=24; }
+    if(mkStage==='expand'){ mkDShift.value=15; mkPriceWar.value=5; mkFixed.value=80; mkOutput.value=70; mkVC.value=26; }
+    if(mkStage==='slowdown'){ mkDShift.value=-16; mkPriceWar.value=18; mkFixed.value=80; mkOutput.value=45; mkVC.value=28; }
+    drawMK();
+  }));
+
+  const mkDShift=document.getElementById('mkDShift');
+  const mkPriceWar=document.getElementById('mkPriceWar');
+  const mkFixed=document.getElementById('mkFixed');
+  const mkOutput=document.getElementById('mkOutput');
+  const mkVC=document.getElementById('mkVC');
+  ['input','change'].forEach(ev=>[mkDShift,mkPriceWar,mkFixed,mkOutput,mkVC].forEach(el=>el.addEventListener(ev,drawMK)));
+
+  function drawMK(){
+    // Demand figure
+    const dShift=+mkDShift.value, war=+mkPriceWar.value;
+    const D0={m:-1,b:100}, D1={m:-1,b:100+dShift-war*0.6}, S={m:0.8,b:20}; // keep supply relatively steeper/less flexible
+    const e1=lineIntersection(D1.m,D1.b,S.m,S.b);
+    document.getElementById('mkPrice').textContent=fmt(e1.y);
+    document.getElementById('mkQty').textContent=fmt(e1.x);
+    document.getElementById('mkState').textContent=dShift>=8?'增长':(dShift>=0?'放缓':'走弱');
+    const w=650,h=410,p={l:55,r:20,t:22,b:44}, pw=w-p.l-p.r, ph=h-p.t-p.b, maxQ=100, maxP=140;
+    const X=q=>p.l+q/maxQ*pw, Y=v=>p.t+ph-v/maxP*ph;
+    const svg=document.getElementById('mkDemandSvg');
+    function line(m,b,color,dash){
+      const q2=Math.min(maxQ, b/(-m)); const d=`M ${X(0)} ${Y(b)} L ${X(q2)} ${Y(m*q2+b)}`; return `<path d="${d}" fill="none" stroke="${color}" stroke-width="3" ${dash?`stroke-dasharray="${dash}"`:''}/>`;
+    }
+    svg.innerHTML = grid(w,h,p)+axes(w,h,p)+
+      line(D0.m,D0.b,C.blue)+line(D1.m,D1.b,C.blue2,'8 5')+line(S.m,S.b,C.green)+
+      `<circle cx="${X(e1.x)}" cy="${Y(e1.y)}" r="5" fill="${C.red}"/><text x="${X(e1.x)+8}" y="${Y(e1.y)-8}" font-size="13" fill="${C.red}">E₁</text>
+       <text x="${w/2}" y="${h-8}" font-size="13" fill="${C.muted}" text-anchor="middle">数量 Q</text>
+       <text x="16" y="${h/2}" font-size="13" fill="${C.muted}" text-anchor="middle" transform="rotate(-90 16 ${h/2})">价格 P</text>`;
+    let ex="";
+    if(mkStage==='growth') ex="在奶酪棒高速增长阶段，市场需求处于较高水平，新增产能可能具有较高边际产值，因此扩产在当时具有一定经济逻辑。";
+    if(mkStage==='expand') ex="扩产决策落地后，供给能力已经建起来了。但这里真正需要盯住的是：需求是不是会一直维持在高位？如果需求不再继续增强，扩产逻辑就会变脆弱。";
+    if(mkStage==='slowdown') ex="当需求热度回落、竞争者增多、价格战加剧时，可以把它近似理解为：<b>需求曲线左移</b>，同时实际售价被进一步压低。";
+    document.getElementById('mkDemandExplain').innerHTML=ex;
+
+    // Profit simulation
+    const Q=+mkOutput.value, FC=+mkFixed.value, VC=+mkVC.value;
+    const price=Math.max(18, e1.y); // use market price from first chart
+    const revenue=price*Q;
+    const totalCost=FC + VC*Q;
+    const afc=FC/Q;
+    const profit=revenue-totalCost;
+    document.getElementById('mkRev').textContent=revenue.toFixed(0);
+    document.getElementById('mkTC').textContent=totalCost.toFixed(0);
+    document.getElementById('mkAFC').textContent=afc.toFixed(2);
+    document.getElementById('mkProfit').textContent=profit.toFixed(0);
+
+    const svg2=document.getElementById('mkProfitSvg');
+    const Xb=i=> p.l + i*(pw/4), Yb=v=> p.t+ph-v/Math.max(5000,revenue,totalCost,Math.abs(profit)+1000)*ph;
+    const baseY=p.t+ph;
+    const bars=[['收入',revenue,C.blue],['总成本',totalCost,C.red],['利润',Math.max(0,profit),C.green]];
+    let barHtml=grid(w,h,p,4,5)+axes(w,h,p);
+    bars.forEach((b,i)=>{
+      const [name,val,col]=b, x=Xb(i+0.7), width=80, y=Yb(val), height=baseY-y;
+      barHtml += `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${col}" rx="8"/>
+                  <text x="${x+width/2}" y="${y-8}" font-size="12" fill="${C.text}" text-anchor="middle">${val.toFixed(0)}</text>
+                  <text x="${x+width/2}" y="${h-24}" font-size="12" fill="${C.muted}" text-anchor="middle">${name}</text>`;
+    });
+    // unit fixed cost bar
+    const x4=Xb(3.75), width2=60, y4=Yb(afc*20), h4=baseY-y4;
+    barHtml += `<rect x="${x4}" y="${y4}" width="${width2}" height="${h4}" fill="${C.orange}" rx="8"/>
+                <text x="${x4+width2/2}" y="${y4-8}" font-size="12" fill="${C.text}" text-anchor="middle">${afc.toFixed(2)}</text>
+                <text x="${x4+width2/2}" y="${h-24}" font-size="12" fill="${C.muted}" text-anchor="middle">单位固定成本</text>
+                <text x="${w/2}" y="${h-8}" font-size="13" fill="${C.muted}" text-anchor="middle">利润结构示意</text>`;
+    svg2.innerHTML=barHtml;
+
+    let text="";
+    if(profit>0){
+      text=`当前设置下，利润仍为正，但大家已经能看到一个关键风险：固定成本为 <b>${FC}</b>，销量越低，单位固定成本越高（现在 AFC=${afc.toFixed(2)}）。这就是为什么营收只要稍微走弱，利润可能更快被侵蚀。`;
+    } else {
+      text=`当前设置下已经亏损。核心原因不是只有收入下降，而是固定成本 <b>${FC}</b> 无法随着销量同步下降，叠加价格战后，利润会被快速吞噬。`;
+    }
+    document.getElementById('mkProfitExplain').innerHTML=text;
+  }
+
+  // compare/quiz answers
+  document.querySelectorAll('.showAns').forEach(btn=>btn.addEventListener('click',()=>{
+    const ans=btn.nextElementSibling;
+    const open=ans.style.display==='block';
+    ans.style.display=open?'none':'block';
+    btn.textContent=open?'看答案':'收起答案';
+  }));
+
+  drawYF(); drawMK();
+})();
+</script>
+</body>
+</html>
