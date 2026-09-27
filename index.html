@@ -69,6 +69,7 @@
 
   <div class="tabs">
     <button class="tab active" data-target="home">总览</button>
+    <button class="tab" data-target="mpmc">MP 与 MC</button>
     <button class="tab" data-target="yf">元气森林</button>
     <button class="tab" data-target="mk">妙可蓝多</button>
     <button class="tab" data-target="compare">正反对照</button>
@@ -99,6 +100,55 @@
       </div>
     </div>
   </section>
+
+
+  <section class="panel" id="mpmc">
+    <div class="card">
+      <h2>二、边际产量 MP 与边际成本 MC</h2>
+      <p class="muted">假设短期内资本设备与技术水平固定，只增加劳动投入。下面使用课程中的 TP / MP / AP 数据，并在“工资是主要新增可变成本”的简化条件下，用 <b>MC ≈ 工资 ÷ MP</b> 帮助理解为什么边际产量下降通常会带来边际成本上升。</p>
+
+      <div class="grid2" style="margin-top:14px">
+        <div style="overflow-x:auto">
+          <table class="mpmc-table">
+            <thead>
+              <tr><th>劳动 L</th><th>总产量 TP</th><th>边际产量 MP</th><th>平均产量 AP</th><th>示意边际成本 MC</th></tr>
+            </thead>
+            <tbody id="mpmcBody"></tbody>
+          </table>
+          <p class="muted" style="font-size:12px;margin-top:10px">注：MC 为教学计算值；当 MP=0 时，继续增加劳动已不增加产出，示意 MC 趋于无穷；当 MP&lt;0 时，不再用该简化公式解释 MC。</p>
+        </div>
+
+        <div>
+          <label>每位新增员工的成本 / 工资：<span id="mpmcWageLabel">100</span></label>
+          <input id="mpmcWage" type="range" min="50" max="300" value="100" step="10"/>
+
+          <label>查看第几位员工：<span id="mpmcLaborLabel">4</span></label>
+          <input id="mpmcLabor" type="range" min="1" max="9" value="4" step="1"/>
+
+          <div class="grid3" style="margin-top:10px">
+            <div class="stat"><div class="k">当前 TP</div><div class="v" id="mpmcTP">80</div></div>
+            <div class="stat"><div class="k">当前 MP</div><div class="v" id="mpmcMP">20</div></div>
+            <div class="stat"><div class="k">当前 MC</div><div class="v" id="mpmcMC">5.00</div></div>
+          </div>
+
+          <div class="callout teacher" id="mpmcExplain" style="margin-top:12px"></div>
+
+          <div class="callout warn" style="margin-top:10px">
+            <b>和两个案例怎么连接？</b><br/>
+            元气森林的代工阶段，可以把既有产线和工艺能力理解为短期固定要素：继续加量时，边际产量可能下降、边际成本上升。自建工厂和技术升级，则相当于改变原有生产条件。<br/><br/>
+            妙可蓝多则提醒我们另一层风险：即使扩产提高了生产能力，如果需求后来走弱，新增产能的边际产值下降，而厂房设备已经变成短期固定成本，利润仍会承压。
+          </div>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top:12px">
+        <b>最重要的判断：</b>边际产量下降并不代表总产量马上下降。只要 MP 仍大于 0，TP 仍然在增加，只是增加得越来越慢；而在工资等新增投入成本不变时，MP 越低，生产“下一单位产品”的成本就越高。
+      </div>
+
+      <p class="muted" style="font-size:12px;margin-top:12px">本表用于课堂概念演示，不是元气森林或妙可蓝多的真实生产数据。</p>
+    </div>
+  </section>
+
 
   <section class="panel" id="yf">
     <div class="card">
@@ -310,6 +360,68 @@
   function lineIntersection(m1,b1,m2,b2){const x=(b2-b1)/(m1-m2), y=m1*x+b1; return {x,y};}
   function fmt(n){return Number(n).toFixed(1);}
 
+  // ===== MP / MC 课堂表 =====
+  const mpmcData = [
+    {L:0,TP:0,MP:null,AP:0},
+    {L:1,TP:10,MP:10,AP:10},
+    {L:2,TP:30,MP:20,AP:15},
+    {L:3,TP:60,MP:30,AP:20},
+    {L:4,TP:80,MP:20,AP:20},
+    {L:5,TP:95,MP:15,AP:19},
+    {L:6,TP:108,MP:13,AP:18},
+    {L:7,TP:112,MP:4,AP:16},
+    {L:8,TP:112,MP:0,AP:14},
+    {L:9,TP:108,MP:-4,AP:12}
+  ];
+
+  const mpmcWage = document.getElementById('mpmcWage');
+  const mpmcLabor = document.getElementById('mpmcLabor');
+
+  function drawMPMCTable(){
+    const wage = +mpmcWage.value;
+    const selectedL = +mpmcLabor.value;
+    document.getElementById('mpmcWageLabel').textContent = wage;
+    document.getElementById('mpmcLaborLabel').textContent = selectedL;
+
+    const body = document.getElementById('mpmcBody');
+    body.innerHTML = '';
+
+    mpmcData.forEach(d=>{
+      let mcText = '—';
+      if(d.MP > 0) mcText = (wage/d.MP).toFixed(2);
+      else if(d.MP === 0) mcText = '∞';
+
+      const tr = document.createElement('tr');
+      if(d.L === selectedL) tr.style.background = '#eef2ff';
+      tr.innerHTML = `<td>${d.L}</td><td>${d.TP}</td><td>${d.MP===null?'—':d.MP}</td><td>${d.AP}</td><td>${mcText}</td>`;
+      body.appendChild(tr);
+    });
+
+    const row = mpmcData[selectedL];
+    let mcDisplay = '—';
+    if(row.MP > 0) mcDisplay = (wage/row.MP).toFixed(2);
+    else if(row.MP === 0) mcDisplay = '∞';
+
+    document.getElementById('mpmcTP').textContent = row.TP;
+    document.getElementById('mpmcMP').textContent = row.MP;
+    document.getElementById('mpmcMC').textContent = mcDisplay;
+
+    let explanation = '';
+    if(selectedL <= 3){
+      explanation = `第 ${selectedL} 位员工加入后，MP 为 <b>${row.MP}</b>。前期 MP 上升，说明分工与协作可能让固定设备得到更充分利用，因此示意 MC 较低。`;
+    } else if(selectedL <= 7){
+      explanation = `第 ${selectedL} 位员工的 MP 已降至 <b>${row.MP}</b>。设备等固定要素不变时，边际产量递减开始显现；在工资为 ${wage} 的简化条件下，示意 MC 为 <b>${mcDisplay}</b>，会随着 MP 下降而上升。`;
+    } else if(selectedL === 8){
+      explanation = '此时 MP=0：新增劳动已经不能增加总产量。在简化模型中，生产下一单位新增产品所需的边际成本趋于非常高。';
+    } else {
+      explanation = '此时 MP<0：继续增加劳动反而让总产量下降，说明固定设备约束、拥挤或协调摩擦已经非常严重。';
+    }
+    document.getElementById('mpmcExplain').innerHTML = explanation;
+  }
+
+  mpmcWage.addEventListener('input', drawMPMCTable);
+  mpmcLabor.addEventListener('input', drawMPMCTable);
+
   // ===== 元气森林 =====
   const yfStageBtns = document.querySelectorAll('#yfStageBtns .pill');
   let yfStage='boom';
@@ -470,7 +582,7 @@
     btn.textContent=open?'看答案':'收起答案';
   }));
 
-  drawYF(); drawMK();
+  drawMPMCTable(); drawYF(); drawMK();
 })();
 </script>
 </body>
