@@ -14,16 +14,68 @@ const keyName='v2fun-jury-key-v1';
 function readStore(key){try{return localStorage.getItem(key)||''}catch{return ''}}
 function writeStore(key,v){try{v?localStorage.setItem(key,v):localStorage.removeItem(key)}catch{}}
 const fragment=new URLSearchParams(location.hash.slice(1)), incoming=fragment.get('key');
+let localMode=fragment.get('mode')==='local'||(!incoming&&!fragment.has('mode')&&readStore('v2fun-mode')==='local');
 let key=incoming||readStore(keyName), state=null, selected=0, filter='all', busy=false, toastTimer, draft={}, batch=null, batchText='';
 if(incoming){history.replaceState(null,'',location.pathname+location.search);}
 function notify(t){$('#toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',3800)}
 function errorMsg(t){const n=$('#message');if(n)n.textContent=t;else notify(t)}
-async function api(path,body){const opts={method:body?'POST':'GET',headers:{Authorization:'Bearer '+key},cache:'no-store'};if(body){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body)}
+const localFingerprints=["e60f248b21b929cddd524b6be222054751c82ffc14f01cb140ea2383e3514a55", "7a89880f4e9c32a85afb4637fff893e8803fcbed56a5ccc0cef210609a3e351b", "3d52d0407732ca25b8eaec2f4198b2d61675090ff689f7fdcea5174e517c3c45", "9ff9777f67c005a73ddce8426d37dd2540d3bbded8f5ca9b21ba679fa7731316", "5064854f8a29e49b8a944529ae0e9315fc2aa38fd54e27b8ab7ad2105dd44490", "8942cf37844805af629d6f57a9a5f89ece95c53264aa88d9239595d791e3d848", "c0c34d757d2d87c1b8428a64b6c43b6a0571e333fee9bdd90cd96c78ff60ec7e"];
+const encoder=new TextEncoder(), decoder=new TextDecoder();
+const toHex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+async function mac(secret,text){const k=await crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return toHex(await crypto.subtle.sign('HMAC',k,encoder.encode(text)))}
+async function roleForKey(k){return localFingerprints.indexOf(toHex(await crypto.subtle.digest('SHA-256',encoder.encode(k))))}
+function localRead(id){try{return JSON.parse(localStorage.getItem(id)||'null')}catch{throw Error('无法读取本机数据，请使用允许存储的浏览器')}}
+function persist(id,data){try{localStorage.setItem(id,JSON.stringify(data))}catch{throw Error('本机存储失败，请保留当前页面并检查浏览器存储权限')}}
+function encodeRoster(v){return btoa(Array.from(encoder.encode(JSON.stringify(v)),n=>String.fromCharCode(n)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')}
+function decodeRoster(v){const r=JSON.parse(decoder.decode(Uint8Array.from(atob(v.replace(/-/g,'+').replace(/_/g,'/')),ch=>ch.charCodeAt(0))));if(!r||typeof r.event!=='string'||!Array.isArray(r.works)||!r.works.every((w,i)=>w.id===i+1&&typeof w.title==='string'&&w.title.length<=120))throw Error('作品名单链接无效');return r}
+async function offlineApi(path,body) {
+ const role=await roleForKey(key);if(role<0)throw Error('邀请码无效，请核对专属链接');
+ const admin=role===0, dataKey='v2fun-jury-offline-v1/'+localFingerprints[role];
+ let box=localRead(dataKey);
+ const incomingRoster=fragment.get('r');
+ if(admin){if(!box){box={event:crypto.randomUUID(),works:[],results:{},batches:[]};persist(dataKey,box)}}else{
+   if(!box)box={events:{},last:''};
+   if(incomingRoster){const r=decodeRoster(incomingRoster);if(!box.events[r.event])box.events[r.event]={name:'',scores:[],works:[]};
+     const existing=box.events[r.event];if(r.works.length>=existing.works.length)existing.works=r.works;box.last=r.event;persist(dataKey,box);}
+   if(!box.last)throw Error('请向主办方索取含作品名单的现场评委链接');
+ }
+ const event=admin?box:box.events[box.last];
+ if(path==='state'){
+   if(admin){const invites=await Promise.all(Array.from({length:6},(_,i)=>mac(key,'v2fun-jury/'+(i+1))));return {role:'admin',event:box.event,works:box.works,judges:Object.entries(box.results).map(([id,x])=>({id:Number(id),name:x.name})),scores:Object.values(box.results).flatMap(x=>x.scores),invites}}
+   return {role:'judge',event:box.last,judge:role,works:event.works,name:event.name,scores:event.scores};
+ }
+ if(admin&&path==='works'){if(!body.titles.length||body.titles.length>100||body.titles.some(x=>!x||x.length>120))throw Error('每批限 1–100 件，每个名称最多 120 字');if(!box.batches.includes(body.batch)){for(const title of body.titles)box.works.push({id:box.works.length+1,title});box.batches.push(body.batch)}}
+ else if(admin&&path==='rename'){const w=box.works.find(w=>w.id===body.id);if(!w||w.title!==body.old)throw Error('请刷新后再修改');if(!body.title.trim()||body.title.trim().length>120)throw Error('作品名称需为 1–120 字');w.title=body.title.trim()}
+ else if(!admin&&path==='signin'){const n=String(body.name||'').trim();if(!n||n.length>50)throw Error('请填写姓名，最多 50 字');if(event.name&&event.name!==n)throw Error('该入口已登记其他姓名');event.name=n}
+ else if(!admin&&path==='score'){if(!event.name||!event.works.some(x=>x.id===body.work))throw Error('请检查评委和作品');const old=event.scores.find(x=>x.work===body.work);if((old?.revision||0)!==body.revision)throw Error('评分已更新，请刷新核对');
+ const nums=body.points;if(!body.recused&&(!Array.isArray(nums)||nums.length!==4||nums.some((n,i)=>!Number.isFinite(n)||n<0||n>caps[i]||Math.abs(n*100-Math.round(n*100))>.000001)))throw Error('请核对各项分值');
+ const row={judge:role,work:body.work,recused:+body.recused,revision:body.revision+1};['a','b','c','d'].forEach((k,i)=>row[k]=body.recused?null:Math.round(nums[i]*100));event.scores=event.scores.filter(x=>x.work!==row.work).concat(row);persist(dataKey,box);return {ok:true,revision:row.revision}}
+ else throw Error('此入口没有该操作权限');
+ persist(dataKey,box);return {ok:true};
+}
+function fileJSON(name,obj){const url=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2500)}
+async function judgeExport(){const packet={version:1,event:state.event,judge:state.judge,name:state.name,scores:state.scores},payload=JSON.stringify(packet);fileJSON('V2Fun-评委'+state.judge+'-成绩.json',{payload,signature:await mac(key,payload)});notify('请将导出的成绩文件交给主办方')}
+async function importPackets(files){
+ if(!files.length)return;const dataKey='v2fun-jury-offline-v1/'+localFingerprints[0], box=localRead(dataKey);
+ for(const f of files){
+   if(f.size>2e6)throw Error('成绩文件过大');const env=JSON.parse(await f.text()), p=JSON.parse(env.payload);
+   if(!Number.isInteger(p.judge)||p.judge<1||p.judge>6||p.version!==1||p.event!==box.event||typeof p.name!=='string'||!p.name.trim()||!Array.isArray(p.scores)||env.signature!==await mac(state.invites[p.judge-1],env.payload))throw Error('文件与本场评审不匹配或已被修改：'+f.name);
+   const old=box.results[p.judge]||{name:p.name,scores:[]}, merged=new Map(old.scores.map(x=>[x.work,x]));
+   if(old.name!==p.name)throw Error('同一席位的评委姓名不一致：'+f.name);
+   for(const s of p.scores){if(s.judge!==p.judge||!box.works.some(w=>w.id===s.work)||!Number.isSafeInteger(s.revision)||s.revision<1||![0,1].includes(s.recused)||!['a','b','c','d'].every((k,i)=>s.recused?s[k]===null:Number.isInteger(s[k])&&s[k]>=0&&s[k]<=caps[i]*100))throw Error('评分内容无效：'+f.name);
+    const prev=merged.get(s.work);if(!prev||prev.revision<s.revision)merged.set(s.work,s);else if(prev.revision===s.revision&&['recused','a','b','c','d'].some(k=>prev[k]!==s[k]))throw Error('同一评委在两台设备上给出了冲突分数，请先核对：'+f.name)
+   }
+   box.results[p.judge]={name:p.name,scores:[...merged.values()]};
+ }
+ persist(dataKey,box);await refresh();notify('已汇总 '+files.length+' 份成绩文件');
+}
+
+async function api(path,body){if(localMode)return offlineApi(path,body);const opts={method:body?'POST':'GET',headers:{Authorization:'Bearer '+key},cache:'no-store'};if(body){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body)}
  let res;try{res=await fetch(BASE+'/api/'+path,opts)}catch{throw Error('网络连接失败，请检查网络后重试。')}
  let data;try{data=await res.json()}catch{throw Error('未能连接评分服务，请重试。')}if(!res.ok)throw Error(data.error||'请求失败');return data;}
 function loading(flag){busy=flag;document.querySelectorAll('button').forEach(b=>{b.disabled=flag});}
 function protect(fn){return async ev=>{ev?.preventDefault?.();if(busy)return;loading(true);errorMsg('');try{await fn(ev)}catch(e){errorMsg(e.message)}finally{loading(false)}}}
-function identity(label,exit){$('#identity').innerHTML=safe(label)+(exit?' <button id="exit" type="button">退出</button>':'');if(exit)$('#exit').onclick=()=>{if(busy)return;writeStore(keyName,'');key='';state=null;selected=0;draft={};access(false)}}
+function identity(label,exit){$('#identity').innerHTML=safe(label)+(exit?' <button id="exit" type="button">退出</button>':'');if(exit)$('#exit').onclick=()=>{if(busy)return;writeStore(keyName,'');writeStore('v2fun-mode','');localMode=false;key='';state=null;selected=0;draft={};access(false)}}
 function drawArt(){const cv=$('#art');if(!cv)return;const box=cv.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);cv.width=box.width*dpr;cv.height=box.height*dpr;const c=cv.getContext('2d');if(!c)return;c.scale(dpr,dpr);const w=box.width,h=box.height;const mini=h<300;const ox=w*(mini?.78:.51),oy=h*(mini?.54:.58),scale=Math.min(w*(mini?.26:.41),h*.36);const pr=([x,y,z])=>[ox+(x-y)*scale*.70,oy+(x+y)*scale*.29-z*scale*.82];
  function line(a,b,col,width=.8){c.beginPath();c.moveTo(...pr(a));c.lineTo(...pr(b));c.strokeStyle=col;c.lineWidth=width;c.stroke()}
  for(let i=-12;i<=12;i++){line([i/4,-3,-.65],[i/4,3,-.65],'#34414a');line([-3,i/4,-.65],[3,i/4,-.65],'#34414a')}
@@ -31,23 +83,25 @@ function drawArt(){const cv=$('#art');if(!cv)return;const box=cv.getBoundingClie
 function access(known,problem=''){
  identity('房间异想 / 黑客松评审台',false);
  app.innerHTML='<div class="landing"><section class="art"><canvas id="art" aria-hidden="true"></canvas><div><p>V2FUN HACKATHON</p><h1>房间异想</h1></div><div class="artFooter">作品评审 / Jury Desk</div></section><section class="access"><h2>评委登录</h2><p class="muted">'+(known?'输入姓名，进入你的专属评分页。':'请使用主办方发给你的专属链接，或在此输入邀请码。')+'</p><form id="login">'+(known?'':'<label class="field"><span>邀请码</span><input name="invite" type="password" autocomplete="off" required></label>')+'<label class="field"><span>评委姓名</span><input name="name" maxlength="50" placeholder="请输入姓名" autocomplete="name" '+(known?'required':'')+'></label><button class="primary full" type="submit">进入评审台</button><p class="notice" id="message" role="alert"></p></form><div class="rubric"><h3>评分标准 <small> / 100 分</small></h3>'+criteria.map(([n,v])=>'<div class="line"><span>'+n+'</span><b>'+v+' 分</b></div>').join('')+'</div></section></div>';drawArt();if(problem)errorMsg(problem);
+ if(problem&&key&&!localMode){const bt=document.createElement('button');bt.textContent='打开现场文件模式';bt.className='full spaced';bt.onclick=protect(async()=>{if(await roleForKey(key)!==0)throw Error('请向主办方索取含作品名单的现场专属链接');localMode=true;await refresh()});$('.access').append(bt)}
  $('#login').onsubmit=protect(async()=>{const data=new FormData($('#login'));if(!known)key=String(data.get('invite')||'').trim();const s=await api('state');if(s.role==='judge'){const n=String(data.get('name')||'').trim();if(!n)throw Error('请填写评委姓名');await api('signin',{name:n})}writeStore(keyName,key);await refresh()});
 }
-async function refresh(){state=await api('state');if(state.role==='admin'){writeStore(keyName,key);adminView()}else if(!state.name){access(true)}else{writeStore(keyName,key);if(!selected&&state.works.length)selected=(state.works.find(w=>!state.scores.some(s=>s.work===w.id))||state.works[0]).id;judgeView()}}
+async function refresh(){state=await api('state');writeStore('v2fun-mode',localMode?'local':'online');if(state.role==='admin'){writeStore(keyName,key);adminView()}else if(!state.name){writeStore(keyName,key);access(true)}else{writeStore(keyName,key);if(!selected&&state.works.length)selected=(state.works.find(w=>!state.scores.some(s=>s.work===w.id))||state.works[0]).id;judgeView()}}
 window.addEventListener('resize',drawArt);
 function itemScore(id){return state.scores.find(s=>s.work===id)}
 function status(s){return !s?'待评':s.recused?'已回避':fmt((s.a+s.b+s.c+s.d)/100)+' 分'}
 function stash(){if(!selected||!$('#scoring'))return;draft[selected]=[...document.querySelectorAll('.metric input')].map(n=>n.value)}
 function judgeView(){
- identity(state.name+' / 评委 '+state.judge,true);
+ identity(state.name+' / 评委 '+state.judge+(localMode?' / 现场文件模式':''),true);
  const work=state.works.find(w=>w.id===selected)||state.works[0];const total=state.works.length;const done=state.scores.length;
  if(!work){app.innerHTML='<section class="card"><h1>作品名单待录入</h1><p>主办方录入作品后即可开始评分。</p><button id="reload">刷新作品名单</button><p class="notice" id="message"></p></section>';$('#reload').onclick=protect(refresh);return;}
  selected=work.id;const s=itemScore(selected), vals=draft[selected]||(s&&!s.recused?[s.a,s.b,s.c,s.d].map(n=>String(n/100)):['','','','']);
  const shown=state.works.filter(w=>filter==='all'||!itemScore(w.id));
  app.innerHTML='<div class="score-layout"><aside class="card side"><div class="row"><h2>作品清单</h2><span class="num">'+done+' / '+total+'</span></div><progress max="'+total+'" value="'+done+'"></progress><select class="filter" id="filter" aria-label="筛选作品"><option value="all">全部作品</option><option value="todo">待评作品</option></select><div class="items">'+shown.map(w=>'<button class="item '+(w.id===selected?'active':'')+'" data-pick="'+w.id+'"><span><span class="num">'+String(w.id).padStart(2,'0')+'</span> '+safe(w.title)+'</span><span class="badge">'+status(itemScore(w.id))+'</span></button>').join('')+'</div><select class="mobile-select" id="pick" aria-label="选择作品">'+state.works.map(w=>'<option value="'+w.id+'">'+code(w.id)+' / '+safe(w.title)+' / '+status(itemScore(w.id))+'</option>').join('')+'</select></aside><section class="card work"><div class="row"><span class="over">'+code(work.id)+'</span><span class="muted">'+(s?'已记录 · '+status(s):'待评分')+'</span></div><h1>'+safe(work.title)+'</h1><form id="scoring">'+criteria.map(([n,v,d],i)=>'<label class="metric"><span><strong>'+n+'</strong><small>'+d+' 满分 '+v+' 分。</small></span><input aria-label="'+n+'" type="number" min="0" max="'+v+'" step=".01" inputmode="decimal" placeholder="0–'+v+'" value="'+safe(vals[i])+'" required></label>').join('')+'<div class="row total"><span>本件作品总分</span><span><b id="total">—</b> / 100</span></div><div class="btns"><button class="primary" type="submit">保存评分</button><button id="next" type="button">下一件待评作品</button><button id="recuse" type="button">回避此作品</button></div><p class="notice" id="message" role="alert"></p></form></section></div>';
+ if(localMode){const note=document.createElement('div');note.innerHTML='<p class="muted spaced">评分保存在当前浏览器。结束后请导出成绩文件并单独交给主办方。</p><button type="button" id="exportPacket">导出我的成绩文件</button>';$('.work').append(note);$('#exportPacket').onclick=protect(judgeExport)}
  $('#pick').value=selected;$('#filter').value=filter;const go=id=>{if(busy)return;stash();selected=Number(id);judgeView()};$('#pick').onchange=e=>go(e.target.value);$('#filter').onchange=e=>{stash();filter=e.target.value;judgeView()};document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>go(b.dataset.pick));
  const inputs=[...document.querySelectorAll('.metric input')];const calc=()=>{$('#total').textContent=inputs.every(n=>n.value!==''&&n.validity.valid)?fmt(inputs.reduce((a,n)=>a+Number(n.value),0)):'—';};inputs.forEach(n=>n.oninput=()=>{stash();calc()});calc();
- async function save(recused){const points=inputs.map(n=>Number(n.value));const result=await api('score',{work:selected,points,recused,revision:s?.revision||0});delete draft[selected];const row={judge:state.judge,work:selected,recused:Number(recused),revision:result.revision};['a','b','c','d'].forEach((a,i)=>row[a]=recused?null:Math.round(points[i]*100));state.scores=state.scores.filter(x=>x.work!==selected).concat(row);judgeView();notify(recused?'已记录回避':'评分已保存至主办方汇总')}
+ async function save(recused){const points=inputs.map(n=>Number(n.value));const result=await api('score',{work:selected,points,recused,revision:s?.revision||0});delete draft[selected];const row={judge:state.judge,work:selected,recused:Number(recused),revision:result.revision};['a','b','c','d'].forEach((a,i)=>row[a]=recused?null:Math.round(points[i]*100));state.scores=state.scores.filter(x=>x.work!==selected).concat(row);judgeView();notify(recused?'已记录回避':localMode?'已保存到本机，结束后请导出成绩':'评分已保存至主办方汇总')}
  $('#scoring').onsubmit=protect(()=>save(false));$('#recuse').onclick=protect(async()=>{if(confirm('确认回避这件作品？该评委的分数将不计入均分。'))await save(true)});$('#next').onclick=()=>{const i=state.works.findIndex(w=>w.id===selected),w=state.works.slice(i+1).concat(state.works.slice(0,i)).find(w=>!itemScore(w.id));if(w)go(w.id);else notify('其余作品均已处理')};
 }
 function ranking(){
@@ -62,12 +116,13 @@ function downloadCSV(filename,rows){
  const url=URL.createObjectURL(new Blob(['\uFEFF',rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
 function adminView(){
- identity('主办方 / 评审管理',true);
+ identity('主办方 / '+(localMode?'现场文件模式':'在线汇总'),true);
  const ranks=ranking(),judges=Array.from({length:6},(_,i)=>state.judges.find(j=>j.id===i+1)||{id:i+1,name:''});
  app.innerHTML='<div class="admin"><div class="row"><h1>评审管理台</h1><button id="reload">刷新数据</button></div><div class="adminGrid"><section class="card"><h2>参评作品 <small> / '+state.works.length+' 件</small></h2><form id="add"><label class="field"><span>批量添加作品</span><textarea rows="4" id="titles" maxlength="24000" placeholder="每行填写一个作品名称，按路演顺序排列" required></textarea></label><button class="primary">添加到名单</button> <button type="button" id="numbered" class="mini">填入 40 个编号</button></form></section><section class="card"><h2>六位评委的专属入口</h2><p class="muted">请将每条链接单独发给对应评委。</p>'+judges.map(j=>'<div class="invite"><span>评委 '+j.id+'　'+safe(j.name||'待登录')+'</span><button class="mini" data-invite="'+j.id+'">复制链接</button></div>').join('')+'</section></div><p class="notice" role="alert" id="message"></p><section class="card"><div class="row"><h2>评分汇总</h2><span class="muted">'+state.scores.length+' / '+(6*state.works.length)+' 份已处理</span></div><p class="muted">六人均已评分或回避后计算有效均分。总分相同依次比较创意、应用均分。</p><div class="btns"><button id="summaryCSV">导出汇总 CSV</button><button id="detailCSV">导出评分明细</button></div><div class="desk"><table><thead><tr><th>参考排名</th><th>编号</th><th>作品名称</th><th>已处理</th><th>有效均分</th><th>作品管理</th></tr></thead><tbody>'+ranks.map(w=>'<tr><td>'+safe(w.rank??'—')+'</td><td>'+code(w.id)+'</td><td class="title">'+safe(w.title)+'</td><td>'+w.sub.length+' / 6</td><td>'+(w.ready?(w.sum/w.n/100).toFixed(2):w.sub.length===6?'需补评':'待收齐')+'</td><td><button data-rename="'+w.id+'">改名</button></td></tr>').join('')+'</tbody></table></div>'+(!ranks.length?'<p class="empty">录入作品后，这里会显示每件作品的评审进度。</p>':'')+'</section></div>';
+ if(localMode){const div=document.createElement('section');div.className='card';div.innerHTML='<h2>导入评委成绩</h2><p class="muted">先录入作品，再分发六条专属链接。请在此浏览器中导入评委交回的 JSON 文件，可一次选择多份。</p><label class="field"><span>选择成绩文件</span><input type="file" id="packets" accept=".json,application/json" multiple></label>';$('.adminGrid').after(div);$('#packets').onchange=protect(async()=>{await importPackets(Array.from($('#packets').files))})}
  $('#reload').onclick=protect(refresh);$('#numbered').onclick=()=>{if(!$('#titles').value.trim())$('#titles').value=Array.from({length:40},(_,i)=>'作品 '+String(i+1).padStart(2,'0')).join('\n');else notify('输入区已有作品名称')};
  $('#add').onsubmit=protect(async()=>{const txt=$('#titles').value.trim(), titles=txt.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(!batch||txt!==batchText){batch=crypto.randomUUID();batchText=txt}await api('works',{titles,batch});await refresh();batch=null;notify('作品已添加，评委可以开始评分')});
- document.querySelectorAll('[data-invite]').forEach(b=>b.onclick=protect(async()=>{const link='https://henryyaotcl.github.io/marginal-decision/v2fun-jury/#key='+state.invites[Number(b.dataset.invite)-1];try{await navigator.clipboard.writeText(link);notify('已复制此评委的专属链接')}catch{prompt('复制专属链接',link)}}));
+ document.querySelectorAll('[data-invite]').forEach(b=>b.onclick=protect(async()=>{if(localMode&&!state.works.length)throw Error('请先添加作品，再复制评委链接');const link='https://henryyaotcl.github.io/marginal-decision/v2fun-jury/#key='+state.invites[Number(b.dataset.invite)-1]+(localMode?'&mode=local&r='+encodeRoster({event:state.event,works:state.works}):'');try{await navigator.clipboard.writeText(link);notify('已复制此评委的专属链接')}catch{prompt('复制专属链接',link)}}));
  document.querySelectorAll('[data-rename]').forEach(b=>b.onclick=protect(async()=>{const w=state.works.find(x=>x.id===Number(b.dataset.rename));const title=prompt('修改 '+code(w.id)+' 的作品名称',w.title);if(title&&title.trim()!==w.title){await api('rename',{id:w.id,title,old:w.title});await refresh()}}));
  $('#summaryCSV').onclick=()=>downloadCSV('V2Fun-成绩汇总.csv',[['排名','作品编号','作品名称','已处理','有效评分数','回避数','最终均分',...criteria.map(x=>x[0]+'均分')],...ranks.map(w=>[w.rank,code(w.id),w.title,w.sub.length,w.n,w.sub.length-w.n,w.ready?w.sum/w.n/100:'',...w.sums.map(v=>w.ready?v/w.n/100:'')])]);
  $('#detailCSV').onclick=()=>downloadCSV('V2Fun-评分明细.csv',[['编号','作品名称','席位','评委','状态',...criteria.map(x=>x[0]),'总分'],...state.works.flatMap(w=>judges.map(j=>{const s=state.scores.find(x=>x.work===w.id&&x.judge===j.id),v=s&&!s.recused?[s.a,s.b,s.c,s.d].map(n=>n/100):['','','',''];return [code(w.id),w.title,j.id,j.name,!s?'待评':s.recused?'回避':'已评',...v,s&&!s.recused?(s.a+s.b+s.c+s.d)/100:'']}))]);
